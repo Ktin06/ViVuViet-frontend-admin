@@ -79,14 +79,22 @@ export function toFormState(target: ChuyenFormTarget): ChuyenFormFields {
   };
 }
 
-/* Gói gửi đi khi sửa lịch của chuyến nháp. */
+/*
+ * Gói gửi đi khi sửa lịch của chuyến nháp. Không tìm thấy tuyến trong danh sách
+ * thì không gửi routeId, backend giữ nguyên tuyến cũ.
+ */
 export function buildUpdateTripPayload(
   trip: ChuyenRecord,
   route: Pick<RouteResponse, "id"> | null,
   departureAt: string,
   expectedArrivalAt: string
 ): UpdateTripPayload {
-  return { tripCode: trip.ma, departureAt, expectedArrivalAt };
+  return {
+    tripCode: trip.ma,
+    routeId: route?.id,
+    departureAt,
+    expectedArrivalAt,
+  };
 }
 
 /* Biến thể CSS của thanh lấp ghế theo trạng thái và tỉ lệ lấp. */
