@@ -9,7 +9,10 @@ import {
   type ChuyenRecord,
 } from "../_data/chuyen";
 import type { ChuyenFormFields } from "../_hooks/use-chuyen-form";
-import type { UpdateTripPayload } from "@/api/chuyen/api/types";
+import type {
+  AssignTripPayload,
+  UpdateTripPayload,
+} from "@/api/chuyen/api/types";
 import type { RouteResponse } from "@/api/tuyen-duong/api/types";
 
 export type BusyInterval = [number, number];
@@ -81,19 +84,22 @@ export function toFormState(target: ChuyenFormTarget): ChuyenFormFields {
 
 /*
  * Gói gửi đi khi sửa lịch của chuyến nháp. Không tìm thấy tuyến trong danh sách
- * thì không gửi routeId, backend giữ nguyên tuyến cũ.
+ * thì không gửi routeId, backend giữ nguyên tuyến cũ. Xe và tài xế gửi kèm giờ
+ * mới để backend xét trùng lịch theo đúng cặp (giờ mới, xe mới).
  */
 export function buildUpdateTripPayload(
   trip: ChuyenRecord,
   route: Pick<RouteResponse, "id"> | null,
   departureAt: string,
-  expectedArrivalAt: string
+  expectedArrivalAt: string,
+  assignment?: AssignTripPayload
 ): UpdateTripPayload {
   return {
     tripCode: trip.ma,
     routeId: route?.id,
     departureAt,
     expectedArrivalAt,
+    ...assignment,
   };
 }
 

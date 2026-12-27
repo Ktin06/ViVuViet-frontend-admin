@@ -512,44 +512,21 @@ export function useChuyenBoard() {
       const assignPayload = { vehicleId: values.xe, driverId: values.taixe };
 
       if (target.mode === "edit") {
-        /*
-         * Backend chỉ cho PATCH lịch chuyến khi chuyến còn nháp (DRAFT + CLOSED).
-         * Chuyến đã công bố vẫn được đổi xe/tài xế (assign), nên bỏ qua bước
-         * cập nhật lịch để tránh 409 "Only draft trips can be updated".
-         */
-        const editable = coTheSua(target.trip);
+        const daLuu = () => {
+          applyLocalOverride(target.trip.id, values, route, target.trip, true);
+        };
 
-        const assignAndFinish = () => {
+        /*
+         * Backend chỉ cho PATCH chuyến khi còn nháp (DRAFT + CLOSED). Chuyến đã
+         * công bố chỉ đổi được xe/tài xế nên dùng API phân công.
+         */
+        if (!coTheSua(target.trip)) {
           assignTrip.mutate(
             { tripId: target.trip.id, payload: assignPayload },
             {
               onSuccess: () => {
-                applyLocalOverride(
-                  target.trip.id,
-                  values,
-                  route,
-                  target.trip,
-                  true
-                );
-                if (!editable) {
-                  finishOk(`Đã cập nhật xe và tài xế cho chuyến ${target.trip.ma}.`);
-                  return;
-                }
-                if (!publish || !coTheCongBo(target.trip)) {
-                  finishOk(`Đã lưu thay đổi chuyến ${target.trip.ma}.`);
-                  return;
-                }
-                publishTrip.mutate(target.trip.id, {
-                  onSuccess: () =>
-                    finishOk(
-                      `Đã lưu và công bố chuyến ${target.trip.ma}, mở bán vé.`
-                    ),
-                  onError: (error) =>
-                    finishOk(
-                      `Đã lưu chuyến ${target.trip.ma} nhưng chưa công bố được: ${error.message}`,
-                      "error"
-                    ),
-                });
+                daLuu();
+                finishOk(`Đã cập nhật xe và tài xế cho chuyến ${target.trip.ma}.`);
               },
               onError: (error) => {
                 applyLocalOverride(
@@ -566,23 +543,41 @@ export function useChuyenBoard() {
               },
             }
           );
-        };
-
-        if (!editable) {
-          assignAndFinish();
           return;
         }
 
+        /*
+         * Chuyến nháp: giờ, tuyến, xe và tài xế gửi trong MỘT yêu cầu. Tách hai
+         * bước thì backend so giờ mới với xe cũ và báo trùng lịch sai.
+         */
         const payload = buildUpdateTripPayload(
           target.trip,
           route,
           departureAt,
-          expectedArrivalAt
+          expectedArrivalAt,
+          assignPayload
         );
         updateTrip.mutate(
           { tripId: target.trip.id, payload },
           {
-            onSuccess: assignAndFinish,
+            onSuccess: () => {
+              daLuu();
+              if (!publish || !coTheCongBo(target.trip)) {
+                finishOk(`Đã lưu thay đổi chuyến ${target.trip.ma}.`);
+                return;
+              }
+              publishTrip.mutate(target.trip.id, {
+                onSuccess: () =>
+                  finishOk(
+                    `Đã lưu và công bố chuyến ${target.trip.ma}, mở bán vé.`
+                  ),
+                onError: (error) =>
+                  finishOk(
+                    `Đã lưu chuyến ${target.trip.ma} nhưng chưa công bố được: ${error.message}`,
+                    "error"
+                  ),
+              });
+            },
             onError: (error) => {
               setToast({ message: error.message, type: "error" });
             },

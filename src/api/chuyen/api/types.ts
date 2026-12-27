@@ -94,6 +94,8 @@ export type CreateTripPayload = {
 /* Body cập nhật chuyến nháp; trường không gửi được giữ nguyên. */
 export type UpdateTripPayload = {
   routeId?: string;
+  vehicleId?: string;
+  driverId?: string;
   tripCode?: string;
   departureAt?: string;
   expectedArrivalAt?: string;
