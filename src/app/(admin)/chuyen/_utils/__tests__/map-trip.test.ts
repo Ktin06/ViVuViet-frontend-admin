@@ -14,6 +14,7 @@ import {
   mapDetailPassengers,
   mapTrip,
 } from "../map-trip";
+import { buildBusyMap, busyCua } from "../chuyen-form";
 
 describe("mapTrip", () => {
   it("map chuyến, dùng nhãn tuyến suy ra từ khu vực", () => {
@@ -259,5 +260,55 @@ describe("lenhSauPhanCong — trạng thái lệnh sau khi lưu phân công (BUG
   it("thiếu xe hoặc tài xế → không có lệnh", () => {
     expect(lenhSauPhanCong(true, false, "da-nhan")).toBeNull();
     expect(lenhSauPhanCong(false, false, null)).toBeNull();
+  });
+});
+
+describe("applyTripAssignment — tài xế từ chối nhưng xe vẫn gán (DR 10)", () => {
+  /* Đúng dữ liệu backend trả sau khi tài xế từ chối: chỉ phần tài xế bị bỏ. */
+  const chiConXe = makeAssignment({
+    driverId: null,
+    driverName: null,
+    driverPhone: null,
+  });
+
+  it("vẫn hiện xe, còn tài xế và lệnh để trống", () => {
+    const result = applyTripAssignment(
+      mapTrip(makeTrip()),
+      chiConXe,
+      makeVehicle(),
+      undefined,
+    );
+    expect(result).toMatchObject({
+      xeId: "vehicle-1",
+      xeBienSo: "29B-12345",
+      xeLoai: "Ford Transit · 16 chỗ",
+      sucChua: 16,
+      taixeId: null,
+      taixe: null,
+      lenh: null,
+    });
+  });
+
+  it("form tạo chuyến khác tính xe đó là đang bận", () => {
+    const daTuChoi = applyTripAssignment(
+      mapTrip(makeTrip()),
+      chiConXe,
+      makeVehicle(),
+      undefined,
+    );
+    const busy = buildBusyMap([daTuChoi], "2026-01-15", null, "xe");
+    expect(busyCua(busy, "vehicle-1")).toEqual([[480, 840]]);
+  });
+
+  it("đối chứng: chưa gán cả xe lẫn tài xế thì giữ nguyên chuyến", () => {
+    const base = mapTrip(makeTrip());
+    expect(
+      applyTripAssignment(
+        base,
+        { ...chiConXe, vehicleId: null },
+        undefined,
+        undefined,
+      ),
+    ).toBe(base);
   });
 });
