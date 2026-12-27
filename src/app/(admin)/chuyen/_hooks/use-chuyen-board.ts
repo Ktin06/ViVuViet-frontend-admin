@@ -19,7 +19,6 @@ import type {
   CancelTripPayload,
   CreateTripPayload,
   TripResponse,
-  UpdateTripPayload,
 } from "@/api/chuyen/api/types";
 import { useDriverTripStatuses } from "@/api/tai-xe/tanstack/use-driver-trip-statuses";
 import { useDrivers } from "@/api/tai-xe/tanstack/use-drivers";
@@ -53,6 +52,7 @@ import {
   lenhSauPhanCong,
   mapTrips,
 } from "../_utils/map-trip";
+import { buildUpdateTripPayload } from "../_utils/chuyen-form";
 import { useChuyenTabTrips } from "./use-chuyen-tab-trips";
 
 type FormState = { key: number; target: ChuyenFormTarget };
@@ -573,11 +573,12 @@ export function useChuyenBoard() {
           return;
         }
 
-        const payload: UpdateTripPayload = {
-          tripCode: target.trip.ma,
+        const payload = buildUpdateTripPayload(
+          target.trip,
+          route,
           departureAt,
-          expectedArrivalAt,
-        };
+          expectedArrivalAt
+        );
         updateTrip.mutate(
           { tripId: target.trip.id, payload },
           {

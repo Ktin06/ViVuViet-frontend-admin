@@ -7,6 +7,7 @@ import {
 } from "../../_data/chuyen";
 import {
   buildBusyMap,
+  buildUpdateTripPayload,
   busyCua,
   busyLabel,
   overlaps,
@@ -158,6 +159,41 @@ describe("toFormState — giá trị khởi tạo form", () => {
       gio: "",
       xe: "x2",
       taixe: "",
+    });
+  });
+});
+
+describe("buildUpdateTripPayload — gói sửa chuyến nháp (DR 09)", () => {
+  const departureAt = "2026-01-15T08:00:00+07:00";
+  const expectedArrivalAt = "2026-01-15T13:00:00+07:00";
+
+  it("gửi tuyến vừa chọn để backend lưu, không chỉ đổi giờ", () => {
+    expect(
+      buildUpdateTripPayload(
+        trip({ tuyenId: "route-1" }),
+        { id: "route-2" },
+        departureAt,
+        expectedArrivalAt,
+      ),
+    ).toEqual({
+      tripCode: "VC-1001",
+      routeId: "route-2",
+      departureAt,
+      expectedArrivalAt,
+    });
+  });
+
+  it("tuyến không còn trong danh sách đang hoạt động → không gửi routeId, giữ tuyến cũ", () => {
+    const payload = buildUpdateTripPayload(
+      trip(),
+      null,
+      departureAt,
+      expectedArrivalAt,
+    );
+    expect(JSON.parse(JSON.stringify(payload))).toEqual({
+      tripCode: "VC-1001",
+      departureAt,
+      expectedArrivalAt,
     });
   });
 });

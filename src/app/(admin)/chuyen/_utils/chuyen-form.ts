@@ -9,6 +9,8 @@ import {
   type ChuyenRecord,
 } from "../_data/chuyen";
 import type { ChuyenFormFields } from "../_hooks/use-chuyen-form";
+import type { UpdateTripPayload } from "@/api/chuyen/api/types";
+import type { RouteResponse } from "@/api/tuyen-duong/api/types";
 
 export type BusyInterval = [number, number];
 
@@ -75,6 +77,16 @@ export function toFormState(target: ChuyenFormTarget): ChuyenFormFields {
     xe: prefill.xe ?? "",
     taixe: prefill.taixe ?? "",
   };
+}
+
+/* Gói gửi đi khi sửa lịch của chuyến nháp. */
+export function buildUpdateTripPayload(
+  trip: ChuyenRecord,
+  route: Pick<RouteResponse, "id"> | null,
+  departureAt: string,
+  expectedArrivalAt: string
+): UpdateTripPayload {
+  return { tripCode: trip.ma, departureAt, expectedArrivalAt };
 }
 
 /* Biến thể CSS của thanh lấp ghế theo trạng thái và tỉ lệ lấp. */
