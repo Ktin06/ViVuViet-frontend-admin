@@ -95,13 +95,16 @@ export function useChuyenDetailDrawer(trip: ChuyenRecord | null) {
     const seatSummary = tripDetail?.seats ?? null;
 
     const timeText = `${trip.gio} · ${isoSangNhanNgan(trip.ngayISO)} · ${isoSangNhanSub(trip.ngayISO)}`;
-    /* assignment.active = false nghĩa là phân công đã bị từ chối/thay thế. */
+    /*
+     * assignment.active = false nghĩa là thiếu xe hoặc thiếu tài xế (vd. tài xế từ
+     * chối). Phần tài xế bỏ qua, còn xe vẫn đang gắn với chuyến nên vẫn hiện.
+     */
     const activeAssignment = assignment?.active === false ? null : assignment;
     const driverName = activeAssignment?.driverName ?? null;
     const driverPhone = activeAssignment?.driverPhone ?? null;
-    const vehiclePlate = activeAssignment?.plateNumber ?? null;
-    const vehicleSub = activeAssignment?.vehicleModel
-      ? `${activeAssignment.vehicleModel} · ${activeAssignment.passengerCapacity ?? trip.sucChua} chỗ`
+    const vehiclePlate = assignment?.plateNumber ?? null;
+    const vehicleSub = assignment?.vehicleModel
+      ? `${assignment.vehicleModel} · ${assignment.passengerCapacity ?? trip.sucChua} chỗ`
       : null;
     const hasAssignment = Boolean(driverName && vehiclePlate);
     const sucChua = seatSummary?.totalSeats ?? trip.sucChua;
