@@ -170,6 +170,8 @@ export function lenhSauPhanCong(
 
 /*
  * Ghép phân công xe + tài xế (và trạng thái nhận lệnh) vào chuyến.
+ * Backend quản lý xe và tài xế riêng: tài xế từ chối thì driverId về null nhưng
+ * xe vẫn gắn với chuyến, nên chỉ có xe vẫn phải ghép phần xe.
  * Phân công REJECTED/REPLACED được backend coi như chưa phân công.
  */
 export function applyTripAssignment(
@@ -178,22 +180,38 @@ export function applyTripAssignment(
   vehicle: VehicleResponse | undefined,
   assignmentStatus: DriverAssignmentStatus | undefined
 ): ChuyenRecord {
-  if (!assignment.driverId || !assignment.driverName) return trip;
+  if (!assignment.driverId) {
+    return assignment.vehicleId
+      ? { ...trip, ...phanXe(trip, assignment.vehicleId, vehicle) }
+      : trip;
+  }
+  if (!assignment.driverName) return trip;
   if (assignmentStatus === "REJECTED" || assignmentStatus === "REPLACED") {
     return trip;
   }
 
   return {
     ...trip,
+    ...phanXe(trip, assignment.vehicleId, vehicle),
     taixeId: assignment.driverId,
     taixe: assignment.driverName,
-    xeId: assignment.vehicleId,
+    lenh: lenhTuTrangThaiPhanCong(assignmentStatus) ?? "chua-nhan",
+  };
+}
+
+/* Phần xe của phân công; không có dữ liệu xe thì để trống biển số và loại xe. */
+function phanXe(
+  trip: ChuyenRecord,
+  vehicleId: string | null,
+  vehicle: VehicleResponse | undefined
+): Pick<ChuyenRecord, "xeId" | "xeBienSo" | "xeLoai" | "sucChua"> {
+  return {
+    xeId: vehicleId,
     xeBienSo: vehicle?.plateNumber ?? null,
     xeLoai: vehicle
       ? `${vehicle.vehicleModel} · ${vehicle.passengerCapacity} chỗ`
       : null,
     sucChua: vehicle?.passengerCapacity ?? trip.sucChua,
-    lenh: lenhTuTrangThaiPhanCong(assignmentStatus) ?? "chua-nhan",
   };
 }
 
